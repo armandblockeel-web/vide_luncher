@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vide launcher</title>
+<meta name="claude:search" content="Un launcher minimaliste en texte pour iPhone : une grande horloge, la date et une courte liste d'apps favorites écrites en mots, sur fond noir. On ajoute, retire et réordonne ses apps, on cherche dans toutes les apps et on peut imposer une pause de respiration avant les apps distrayantes. Genre : launcher minimaliste, écran d'accueil épuré, digital detox.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vide">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--dim:#7a7a7a;--line:#222;--acc:#ff5a1f;--sheet:#151515}
+:root.light{color-scheme:light;--bg:#f4f3ef;--ink:#111;--dim:#8a8a86;--line:#dddcd6;--acc:#e8460c;--sheet:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 "Inter Tight",-apple-system,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+#home{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
+ padding:calc(env(safe-area-inset-top,0px) + 28px) max(28px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 18px) max(28px,env(safe-area-inset-left))}
+#home.center{text-align:center}#home.right{text-align:right}
+#clock{font-size:clamp(64px,22vw,96px);font-weight:300;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-align:inherit;width:100%}
+#date{color:var(--dim);margin-top:8px;font-size:18px;text-align:inherit;width:100%}
+#next{color:var(--dim);font-size:15px;margin-top:4px;min-height:1.4em}
+#favs{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--gap,14px);list-style:none;margin:0;padding:0}
+#favs li{display:flex;align-items:center;gap:12px}
+#home.center #favs li{justify-content:center}#home.right #favs li{justify-content:flex-end}
+.app{font-size:var(--fs,30px);font-weight:400;line-height:1.15;min-height:44px;text-align:inherit;transition:opacity .15s}
+.app:active{opacity:.4}
+.app.mind::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-left:10px;vertical-align:middle}
+.ed{display:none;width:36px;height:36px;border-radius:50%;color:var(--dim);font-size:20px;flex:none}
+#home.edit .ed{display:inline-grid;place-items:center}
+#home.edit .ed.x{color:var(--acc)}
+#bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#bar button{min-height:44px;color:var(--dim);font-size:16px}
+#bar .on{color:var(--acc)}
+/* sheets */
+.sheet{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:5;
+ padding:calc(env(safe-area-inset-top,0px) + 18px) max(24px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(24px,env(safe-area-inset-left))}
+.sheet.open{transform:none}
+.sheet>*{width:100%;max-width:520px;margin-inline:auto}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.top h2{flex:1;margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em}
+.top button{min-height:44px;color:var(--acc)}
+#q{width:100%;font-size:18px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;outline:none;margin-bottom:8px}
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;list-style:none;margin:0;padding:0 0 30px}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}
+.list li button.n{flex:1;text-align:left;padding:13px 0;font-size:21px}
+.list .l{color:var(--dim);font-size:13px;padding:14px 0 4px;border:0}
+.add{color:var(--dim);font-size:24px;width:44px;height:44px}
+.add.in{color:var(--acc)}
+form.row{display:grid;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+form.row input{font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--sheet)}
+form.row button{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px;font-weight:600}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{padding:8px 12px;border-radius:9px;font-size:15px;color:var(--dim);min-height:38px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tip{color:var(--dim);font-size:15px;line-height:1.5}
+.tip code{color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+/* pause */
+#pause{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:24px}
+#pause.open{display:flex}
+#orb{width:140px;height:140px;border-radius:50%;border:1.5px solid var(--acc);animation:br 5s ease-in-out infinite}
+@keyframes br{0%,100%{transform:scale(.6)}50%{transform:scale(1)}}
+#pause p{margin:0;font-size:22px;max-width:16em}
+#pause .row2{display:flex;gap:28px}
+#pause .row2 button{min-height:44px;font-size:17px;color:var(--dim)}
+#pause #go[disabled]{opacity:.3}
+#pause #go:not([disabled]){color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}#orb{animation:none}}
+</style>
+</head>
+<body>
+<main id="home">
+  <button id="clock" aria-label="Ouvrir l'horloge">--:--</button>
+  <button id="date" aria-label="Ouvrir le calendrier"></button>
+  <div id="next"></div>
+  <ul id="favs"></ul>
+  <nav id="bar">
+    <button id="bEdit">Modifier</button>
+    <button id="bAll">Toutes les apps</button>
+    <button id="bSet">Réglages</button>
+  </nav>
+</main>
+
+<section class="sheet" id="all" aria-label="Toutes les apps">
+  <div class="top"><h2>Apps</h2><button data-close>Fermer</button></div>
+  <input id="q" type="search" placeholder="Rechercher" autocomplete="off" autocorrect="off" spellcheck="false">
+  <ul class="list" id="allList"></ul>
+</section>
+
+<section class="sheet" id="set" aria-label="Réglages">
+  <div class="top"><h2>Réglages</h2><button data-close>OK</button></div>
+  <div class="list">
+    <div class="set"><span>Thème</span><div class="seg" data-k="theme"><button data-v="dark">Sombre</button><button data-v="light">Clair</button></div></div>
+    <div class="set"><span>Alignement</span><div class="seg" data-k="align"><button data-v="left">Gauche</button><button data-v="center">Centre</button><button data-v="right">Droite</button></div></div>
+    <div class="set"><span>Taille du texte</span><div class="seg" data-k="size"><button data-v="24">S</button><button data-v="30">M</button><button data-v="38">L</button></div></div>
+    <div class="set"><span>Horloge</span><div class="seg" data-k="h12"><button data-v="0">24 h</button><button data-v="1">12 h</button></div></div>
+    <div class="set"><span>Pause avant les apps marquées</span><div class="seg" data-k="pause"><button data-v="0">Non</button><button data-v="5">5 s</button><button data-v="10">10 s</button></div></div>
+    <form class="row" id="custom">
+      <strong>Ajouter une app perso</strong>
+      <input id="cName" placeholder="Nom (ex. Caméra)" required>
+      <input id="cUrl" placeholder="Lien (ex. shortcuts://run-shortcut?name=Caméra)" required autocapitalize="off" autocorrect="off">
+      <button type="submit">Ajouter</button>
+    </form>
+    <p class="tip">Une app absente de la liste ? Dans l'app Raccourcis, crée un raccourci « Ouvrir l'app » nommé par exemple <code>Caméra</code>, puis ajoute ici le lien <code>shortcuts://run-shortcut?name=Caméra</code>. Ça marche pour toutes les apps.</p>
+    <p class="tip">En mode Modifier : ↑ ↓ pour réordonner, ◐ pour marquer une app distrayante (pause avant ouverture), × pour la retirer.</p>
+    <p class="tip"><button id="reset" style="color:var(--acc)">Réinitialiser</button></p>
+  </div>
+</section>
+
+<div id="pause" role="dialog" aria-label="Pause">
+  <div id="orb"></div>
+  <p id="pMsg">Respire. Tu as vraiment besoin d'ouvrir cette app ?</p>
+  <div class="row2"><button id="stay">Non, je reste</button><button id="go" disabled>Ouvrir</button></div>
+</div>
+<div id="toast"></div>
+
+<script>
+{
+const CAT=[
+ ["Appareil photo","shortcuts://run-shortcut?name=Appareil%20photo","Apple"],
+ ["Calendrier","calshow://","Apple"],["FaceTime","facetime://","Apple"],["Fichiers","shareddocuments://","Apple"],
+ ["Horloge","clock-alarm://","Apple"],["Mail","message://","Apple"],["Messages","sms:","Apple"],
+ ["Météo","weather://","Apple"],["Musique","music://","Apple"],["Notes","mobilenotes://","Apple"],
+ ["Photos","photos-redirect://","Apple"],["Plans","maps://","Apple"],["Podcasts","podcasts://","Apple"],
+ ["Raccourcis","shortcuts://","Apple"],["Rappels","x-apple-reminderkit://","Apple"],["App Store","itms-apps://","Apple"],
+ ["Wallet","shoebox://","Apple"],["Livres","ibooks://","Apple"],["Safari","x-web-search://","Apple"],
+ ["Téléphone","shortcuts://run-shortcut?name=T%C3%A9l%C3%A9phone","Apple"],
+ ["Chrome","googlechrome://","Autres"],["Deezer","deezer://","Autres"],["Discord","discord://","Autres"],
+ ["Facebook","fb://","Autres"],["Gmail","googlegmail://","Autres"],["Google Maps","comgooglemaps://","Autres"],
+ ["Instagram","instagram://","Autres"],["LinkedIn","linkedin://","Autres"],["Messenger","fb-messenger://","Autres"],
+ ["Netflix","nflx://","Autres"],["Notion","notion://","Autres"],["Outlook","ms-outlook://","Autres"],
+ ["Pinterest","pinterest://","Autres"],["Reddit","reddit://","Autres"],["Signal","sgnl://","Autres"],
+ ["Slack","slack://","Autres"],["Snapchat","snapchat://","Autres"],["Spotify","spotify://","Autres"],
+ ["Teams","msteams://","Autres"],["Telegram","tg://","Autres"],["TikTok","tiktok://","Autres"],
+ ["Twitch","twitch://","Autres"],["Uber","uber://","Autres"],["Waze","waze://","Autres"],
+ ["WhatsApp","whatsapp://","Autres"],["X","twitter://","Autres"],["YouTube","youtube://","Autres"]
+];
+const DEF={favs:[["Messages","sms:"],["WhatsApp","whatsapp://",0],["Musique","music://"],["Plans","maps://"],["Notes","mobilenotes://"],["Instagram","instagram://",1]],
+ custom:[],theme:"dark",align:"left",size:"30",h12:"0",pause:"5"};
+const KEY="vide-launcher-v1";
+let S;
+try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){S=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const home=$("home");
+let edit=false;
+
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200)};
+
+function open(url){
+  if(/^(https?:)/.test(url)){location.href=url;return}
+  const t=Date.now();
+  location.href=url;
+  setTimeout(()=>{if(!document.hidden&&Date.now()-t<2500)toast("Impossible d'ouvrir : app absente ou lien bloqué ici")},1500);
+}
+function launch(i){
+  const [name,url,mind]=S.favs[i];
+  if(mind&&+S.pause>0)return pause(name,url);
+  open(url);
+}
+function pause(name,url){
+  const p=$("pause"),go=$("go");let n=+S.pause;
+  $("pMsg").textContent=`Respire. Tu as vraiment besoin d'ouvrir ${name} ?`;
+  go.disabled=true;go.textContent=`Ouvrir (${n})`;p.classList.add("open");
+  clearInterval(pause.iv);
+  pause.iv=setInterval(()=>{n--;if(n<=0){clearInterval(pause.iv);go.disabled=false;go.textContent="Ouvrir"}else go.textContent=`Ouvrir (${n})`},1000);
+  go.onclick=()=>{p.classList.remove("open");open(url)};
+}
+$("stay").onclick=()=>{clearInterval(pause.iv);$("pause").classList.remove("open")};
+
+function render(){
+  document.documentElement.className=S.theme==="light"?"light":"";
+  document.querySelector('meta[name=theme-color]').content=S.theme==="light"?"#f4f3ef":"#0a0a0a";
+  home.className=S.align+(edit?" edit":"");
+  home.style.setProperty("--fs",S.size+"px");
+  home.style.setProperty("--gap",Math.round(S.size*.45)+"px");
+  $("favs").innerHTML=S.favs.map((f,i)=>`<li>
+    <button class="ed" data-a="up" data-i="${i}" aria-label="Monter">↑</button>
+    <button class="app${f[2]?" mind":""}" data-i="${i}">${esc(f[0])}</button>
+    <button class="ed" data-a="dn" data-i="${i}" aria-label="Descendre">↓</button>
+    <button class="ed" data-a="mind" data-i="${i}" aria-label="Pause avant ouverture">◐</button>
+    <button class="ed x" data-a="del" data-i="${i}" aria-label="Retirer">×</button></li>`).join("")
+    +(S.favs.length?"":`<li class="tip">Aucune app. Touche « Toutes les apps » pour en ajouter.</li>`);
+  $("bEdit").textContent=edit?"Terminé":"Modifier";$("bEdit").classList.toggle("on",edit);
+  document.querySelectorAll(".seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===String(S[g.dataset.k]))));
+  renderAll();tick();
+}
+$("favs").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,a=b.dataset.a,F=S.favs;
+  if(!a){if(!edit)launch(i);return}
+  if(a==="up"&&i>0)[F[i-1],F[i]]=[F[i],F[i-1]];
+  if(a==="dn"&&i<F.length-1)[F[i+1],F[i]]=[F[i],F[i+1]];
+  if(a==="mind"){F[i][2]=F[i][2]?0:1;toast(F[i][2]?`Pause activée pour ${F[i][0]}`:`Pause retirée pour ${F[i][0]}`)}
+  if(a==="del")F.splice(i,1);
+  save();render();
+};
+
+function allApps(){return[...CAT,...S.custom.map(c=>[c[0],c[1],"Mes apps"])]}
+function renderAll(){
+  const q=$("q").value.trim().toLowerCase();
+  const apps=allApps().filter(a=>a[0].toLowerCase().includes(q)).sort((a,b)=>a[0].localeCompare(b[0],"fr"));
+  const groups=q?[["",apps]]:["Mes apps","Apple","Autres"].map(g=>[g,apps.filter(a=>a[2]===g)]).filter(g=>g[1].length);
+  $("allList").innerHTML=groups.map(([g,list])=>(g?`<li class="l">${esc(g)}</li>`:"")+list.map(a=>{
+    const inF=S.favs.some(f=>f[1]===a[1]);
+    return `<li><button class="n" data-u="${esc(a[1])}">${esc(a[0])}</button><button class="add${inF?" in":""}" data-t="${esc(a[1])}" aria-label="${inF?"Retirer des":"Ajouter aux"} favoris">${inF?"✓":"+"}</button></li>`}).join("")).join("")
+    ||`<li class="tip" style="border:0;padding:14px 0">Rien trouvé. Ajoute-la dans Réglages, avec un lien Raccourcis.</li>`;
+}
+$("q").oninput=renderAll;
+$("allList").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.u){open(b.dataset.u);return}
+  const u=b.dataset.t,k=S.favs.findIndex(f=>f[1]===u);
+  if(k>=0)S.favs.splice(k,1);
+  else{if(S.favs.length>=9){toast("9 apps maximum : moins, c'est mieux");return}S.favs.push([allApps().find(a=>a[1]===u)[0],u,0])}
+  save();render();
+};
+
+document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;S[g.dataset.k]=b.dataset.v;save();render()});
+$("custom").onsubmit=e=>{
+  e.preventDefault();const n=$("cName").value.trim(),u=$("cUrl").value.trim();
+  if(!n||!/^[a-z][\w+.-]*:/i.test(u)){toast("Lien invalide (ex. spotify://)");return}
+  S.custom.push([n,u]);if(S.favs.length<9)S.favs.push([n,u,0]);
+  $("cName").value=$("cUrl").value="";save();render();toast(`${n} ajoutée`);
+};
+let armed=false;
+$("reset").onclick=()=>{if(!armed){armed=true;$("reset").textContent="Toucher encore pour confirmer";setTimeout(()=>{armed=false;$("reset").textContent="Réinitialiser"},3000);return}
+  S=structuredClone(DEF);save();armed=false;$("reset").textContent="Réinitialiser";render();toast("Réinitialisé")};
+
+const sheet=(id,on)=>{$(id).classList.toggle("open",on);if(id==="all"&&on){$("q").value="";renderAll()}};
+$("bAll").onclick=()=>sheet("all",true);
+$("bSet").onclick=()=>sheet("set",true);
+$("bEdit").onclick=()=>{edit=!edit;render()};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".sheet").classList.remove("open"));
+$("clock").onclick=()=>open("clock-alarm://");
+$("date").onclick=()=>open("calshow://");
+
+/* swipe up = toutes les apps, swipe down = fermer */
+let y0=null;
+home.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+home.addEventListener("touchend",e=>{if(y0!==null&&y0-e.changedTouches[0].clientY>80&&!edit)sheet("all",true);y0=null},{passive:true});
+let y1=null;
+$("all").addEventListener("touchstart",e=>{y1=$("allList").scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+$("all").addEventListener("touchend",e=>{if(y1!==null&&e.changedTouches[0].clientY-y1>110)sheet("all",false);y1=null},{passive:true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".sheet.open").forEach(s=>s.classList.remove("open"))});
+
+function tick(){
+  const d=new Date(),h12=S.h12==="1";
+  let h=d.getHours();if(h12)h=h%12||12;
+  $("clock").textContent=(h12?h:String(h).padStart(2,"0"))+":"+String(d.getMinutes()).padStart(2,"0");
+  const s=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  $("date").textContent=s[0].toUpperCase()+s.slice(1);
+  $("next").textContent=d.getHours()>=22?"Il se fait tard. Pose le téléphone ?":"";
+}
+setInterval(tick,10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+render();
+}
+</script>
+</body>
+</html>
